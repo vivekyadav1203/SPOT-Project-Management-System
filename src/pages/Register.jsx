@@ -1,28 +1,31 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import "../App.css";
+import api from "../services/api";
 
 function Register() {
+
+    const navigate = useNavigate();
 
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
-    const [role, setRole] = useState("DEVELOPER");
 
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
     const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
 
-    function handleRegister(event) {
+    async function handleRegister(event) {
 
         event.preventDefault();
 
         if (
-            name === "" ||
-            email === "" ||
+            name.trim() === "" ||
+            email.trim() === "" ||
             password === "" ||
             confirmPassword === ""
         ) {
@@ -56,8 +59,43 @@ function Register() {
         }
 
         setError("");
+        setLoading(true);
 
-        alert("Registration form submitted successfully!");
+        try {
+
+            const response = await api.post("/auth/register", {
+                name: name.trim(),
+                email: email.trim(),
+                password
+            });
+
+            alert(response.data || "Registration successful!");
+
+            navigate("/login");
+
+        } catch (error) {
+
+            if (error.response) {
+
+                const message = error.response.data;
+
+                setError(
+                    typeof message === "string"
+                        ? message
+                        : message.message || "Registration failed"
+                );
+
+            } else {
+
+                setError("Unable to connect to the server");
+
+            }
+
+        } finally {
+
+            setLoading(false);
+
+        }
     }
 
     return (
@@ -178,27 +216,6 @@ function Register() {
 
                     </div>
 
-                    <div className="form-group">
-
-                        <label>Select Role</label>
-
-                        <select
-                            value={role}
-                            onChange={(event) =>
-                                setRole(event.target.value)
-                            }
-                        >
-
-                            <option value="DEVELOPER">Developer</option>
-
-                            <option value="MANAGER">Manager</option>
-
-                            <option value="ADMIN">Admin</option>
-
-                        </select>
-
-                    </div>
-
                     <div className="password-rules">
 
                         <p>Password requirements:</p>
@@ -222,8 +239,9 @@ function Register() {
                     <button
                         type="submit"
                         className="login-button"
+                        disabled={loading}
                     >
-                        Register
+                        {loading ? "Registering..." : "Register"}
                     </button>
 
                 </form>

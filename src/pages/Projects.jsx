@@ -1,6 +1,7 @@
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useProjects } from "../context/ProjectContext";
+import api from "../services/api";
 
 function Projects() {
 
@@ -26,8 +27,41 @@ function Projects() {
     const [searchTerm, setSearchTerm] = useState("");
     const [statusFilter, setStatusFilter] = useState("ALL");
 
+    // Loading and error states
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    // Fetch projects from backend
+    useEffect(() => {
+
+        async function fetchProjects() {
+
+            try {
+
+                const response = await api.get("/projects");
+
+                setProjects(response.data);
+
+                setError("");
+
+            } catch (error) {
+
+                setError("Unable to load projects from server.");
+
+            } finally {
+
+                setLoading(false);
+
+            }
+        }
+
+        fetchProjects();
+
+    }, [setProjects]);
+
     // Reset form
     const resetForm = () => {
+
         setProject({
             projectName: "",
             description: "",
@@ -42,6 +76,7 @@ function Projects() {
 
     // Handle input changes
     const handleChange = (e) => {
+
         setProject({
             ...project,
             [e.target.name]: e.target.value
@@ -49,53 +84,73 @@ function Projects() {
     };
 
     // Create or update project
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
+
         e.preventDefault();
 
         if (project.endDate < project.startDate) {
+
             alert("End date cannot be before start date!");
             return;
         }
 
-        if (editId !== null) {
+        try {
 
-            setProjects((prevProjects) =>
-                prevProjects.map((item) =>
-                    item.id === editId
-                        ? { ...project, id: editId }
-                        : item
-                )
+            if (editId !== null) {
+
+                // Update project in backend
+                const response = await api.put(
+                    `/projects/${editId}`,
+                    project
+                );
+
+                setProjects((prevProjects) =>
+                    prevProjects.map((item) =>
+                        item.id === editId
+                            ? response.data
+                            : item
+                    )
+                );
+
+                alert("Project updated successfully!");
+
+            } else {
+
+                // Create project in backend
+                const response = await api.post(
+                    "/projects",
+                    project
+                );
+
+                setProjects((prevProjects) => [
+                    ...prevProjects,
+                    response.data
+                ]);
+
+                alert("Project created successfully!");
+            }
+
+            resetForm();
+
+        } catch (error) {
+
+            alert(
+                error.response?.data?.message ||
+                "Unable to save project. Please try again."
             );
 
-            alert("Project updated successfully!");
-
-        } else {
-
-            const newProject = {
-                ...project,
-                id: Date.now()
-            };
-
-            setProjects((prevProjects) => [
-                ...prevProjects,
-                newProject
-            ]);
-
-            alert("Project created successfully!");
         }
-
-        resetForm();
     };
 
     // Edit project
     const handleEdit = (item) => {
 
         setProject({
-            projectName: item.projectName,
-            description: item.description,
-            startDate: item.startDate,
-            endDate: item.endDate,
-            status: item.status
+            projectName: item.projectName || "",
+            description: item.description || "",
+            startDate: item.startDate || "",
+            endDate: item.endDate || "",
+            status: item.status || "PLANNING"
         });
 
         setEditId(item.id);
@@ -103,7 +158,7 @@ function Projects() {
     };
 
     // Delete project
-    const handleDelete = (id) => {
+    const handleDelete = async (id) => {
 
         const confirmDelete = window.confirm(
             "Are you sure you want to delete this project?"
@@ -111,18 +166,31 @@ function Projects() {
 
         if (confirmDelete) {
 
-            setProjects((prevProjects) =>
-                prevProjects.filter((item) => item.id !== id)
-            );
+            try {
 
-            alert("Project deleted successfully!");
+                await api.delete(`/projects/${id}`);
+
+                setProjects((prevProjects) =>
+                    prevProjects.filter((item) => item.id !== id)
+                );
+
+                alert("Project deleted successfully!");
+
+            } catch (error) {
+
+                alert(
+                    error.response?.data?.message ||
+                    "Unable to delete project."
+                );
+
+            }
         }
     };
 
     // Search and filter projects
     const filteredProjects = projects.filter((item) => {
 
-        const matchesSearch = item.projectName
+        const matchesSearch = (item.projectName || "")
             .toLowerCase()
             .includes(searchTerm.toLowerCase());
 
@@ -278,7 +346,15 @@ function Projects() {
 
                 </div>
 
-                {filteredProjects.length === 0 ? (
+                {loading ? (
+
+                    <p>Loading projects...</p>
+
+                ) : error ? (
+
+                    <p className="error-message">{error}</p>
+
+                ) : filteredProjects.length === 0 ? (
 
                     <p>
                         {projects.length === 0
@@ -313,8 +389,8 @@ function Projects() {
                                     <td>{item.endDate}</td>
 
                                     <td>
-                                        <span className={`project-status ${item.status.toLowerCase()}`}>
-                                            {item.status.replace("_", " ")}
+                                        <span className={`project-status ${(item.status || "PLANNING").toLowerCase()}`}>
+                                            {(item.status || "PLANNING").replace("_", " ")}
                                         </span>
                                     </td>
 

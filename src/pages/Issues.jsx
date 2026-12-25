@@ -1,9 +1,11 @@
 
 import React, { useState } from "react";
+import { useIssues } from "../context/ProjectContext";
 
 function Issues() {
 
-  const [issues, setIssues] = useState([]);
+  const { issues, setIssues } = useIssues();
+
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState(null);
 

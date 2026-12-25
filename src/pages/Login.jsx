@@ -1,16 +1,20 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import "../App.css";
+import api from "../services/api";
 
 function Login() {
+
+    const navigate = useNavigate();
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
 
-    function handleLogin(event) {
+    async function handleLogin(event) {
 
         event.preventDefault();
 
@@ -29,21 +33,48 @@ function Login() {
             return;
         }
 
-        if (!/[A-Z]/.test(password)) {
-            setError("Password must contain at least one uppercase letter");
-            return;
-        }
-
-        if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
-            setError("Password must contain at least one special symbol");
-            return;
-        }
-
         setError("");
+        setLoading(true);
 
-        alert("Login form submitted successfully!");
+        try {
+
+            const response = await api.post("/auth/login", {
+                email,
+                password
+            });
+
+            const user = response.data;
+
+            // Store JWT token
+            localStorage.setItem("token", user.token);
+
+            // Store logged-in user details
+            localStorage.setItem("user", JSON.stringify({
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                role: user.role
+            }));
+
+            alert("Login successful!");
+
+            navigate("/dashboard");
+
+        } catch (error) {
+
+            if (error.response) {
+                setError(
+                    error.response.data.message ||
+                    "Invalid email or password"
+                );
+            } else {
+                setError("Unable to connect to the server");
+            }
+
+        } finally {
+            setLoading(false);
+        }
     }
-
 
     return (
         <div className="login-container">
@@ -116,8 +147,12 @@ function Login() {
                         </p>
                     )}
 
-                    <button type="submit" className="login-button">
-                        Login
+                    <button
+                        type="submit"
+                        className="login-button"
+                        disabled={loading}
+                    >
+                        {loading ? "Logging in..." : "Login"}
                     </button>
 
                 </form>

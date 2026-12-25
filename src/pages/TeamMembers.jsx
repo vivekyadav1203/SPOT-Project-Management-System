@@ -1,9 +1,11 @@
 
 import React, { useState } from "react";
+import { useMembers } from "../context/ProjectContext";
 
 function TeamMembers() {
 
-    const [members, setMembers] = useState([]);
+    const { members, setMembers } = useMembers();
+
     const [showForm, setShowForm] = useState(false);
     const [editId, setEditId] = useState(null);
 
@@ -38,15 +40,17 @@ function TeamMembers() {
     const handleSubmit = (e) => {
         e.preventDefault();
 
-        if (editId) {
-            setMembers(members.map(item =>
-                item.id === editId
-                    ? { ...member, id: editId }
-                    : item
-            ));
+        if (editId !== null) {
+            setMembers(prevMembers =>
+                prevMembers.map(item =>
+                    item.id === editId
+                        ? { ...member, id: editId }
+                        : item
+                )
+            );
         } else {
-            setMembers([
-                ...members,
+            setMembers(prevMembers => [
+                ...prevMembers,
                 { ...member, id: Date.now() }
             ]);
         }
@@ -68,7 +72,9 @@ function TeamMembers() {
 
     const handleDelete = (id) => {
         if (window.confirm("Are you sure you want to delete this member?")) {
-            setMembers(members.filter(item => item.id !== id));
+            setMembers(prevMembers =>
+                prevMembers.filter(item => item.id !== id)
+            );
         }
     };
 
@@ -108,7 +114,7 @@ function TeamMembers() {
             {showForm && (
                 <div className="member-modal">
 
-                    <h2>{editId ? "Edit Member" : "Add New Member"}</h2>
+                    <h2>{editId !== null ? "Edit Member" : "Add New Member"}</h2>
 
                     <form onSubmit={handleSubmit}>
 
@@ -157,7 +163,7 @@ function TeamMembers() {
                         <div className="member-form-buttons">
 
                             <button type="submit">
-                                {editId ? "Update Member" : "Save Member"}
+                                {editId !== null ? "Update Member" : "Save Member"}
                             </button>
 
                             <button type="button" onClick={resetForm}>

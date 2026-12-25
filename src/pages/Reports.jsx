@@ -1,27 +1,102 @@
 
 import React from "react";
+import { useProjects, useTasks, useIssues } from "../context/ProjectContext";
 
 function Reports() {
 
-    // Sample report data
-    const reportData = {
-        totalProjects: 8,
-        totalTasks: 24,
-        completedTasks: 10,
-        pendingTasks: 14,
-        openIssues: 6
+    // Get shared data from Context
+    const { projects } = useProjects();
+    const { tasks } = useTasks();
+    const { issues } = useIssues();
+
+    // Project counts
+    const totalProjects = projects.length;
+
+    const planningProjects = projects.filter(
+        (item) => item.status === "PLANNING"
+    ).length;
+
+    const inProgressProjects = projects.filter(
+        (item) => item.status === "IN_PROGRESS"
+    ).length;
+
+    const completedProjects = projects.filter(
+        (item) => item.status === "COMPLETED"
+    ).length;
+
+    // Task counts
+    const totalTasks = tasks.length;
+
+    const todoTasks = tasks.filter(
+        (item) => item.status === "TODO"
+    ).length;
+
+    const inProgressTasks = tasks.filter(
+        (item) => item.status === "IN_PROGRESS"
+    ).length;
+
+    const completedTasks = tasks.filter(
+        (item) => item.status === "COMPLETED"
+    ).length;
+
+    const pendingTasks = totalTasks - completedTasks;
+
+    // Issue counts
+    const totalIssues = issues.length;
+
+    const openIssues = issues.filter(
+        (item) => item.status === "OPEN" ||
+                 item.status === "IN_PROGRESS"
+    ).length;
+
+    const resolvedIssues = issues.filter(
+        (item) => item.status === "RESOLVED" ||
+                 item.status === "CLOSED"
+    ).length;
+
+    // Calculate percentage safely
+    const getPercentage = (count, total) => {
+        return total === 0
+            ? 0
+            : Math.round((count / total) * 100);
     };
 
+    // Project status report
     const projectStatus = [
-        { name: "Planning", count: 2, percentage: 25 },
-        { name: "In Progress", count: 4, percentage: 50 },
-        { name: "Completed", count: 2, percentage: 25 }
+        {
+            name: "Planning",
+            count: planningProjects,
+            percentage: getPercentage(planningProjects, totalProjects)
+        },
+        {
+            name: "In Progress",
+            count: inProgressProjects,
+            percentage: getPercentage(inProgressProjects, totalProjects)
+        },
+        {
+            name: "Completed",
+            count: completedProjects,
+            percentage: getPercentage(completedProjects, totalProjects)
+        }
     ];
 
+    // Task status report
     const taskStatus = [
-        { name: "To Do", count: 6, percentage: 25 },
-        { name: "In Progress", count: 8, percentage: 33 },
-        { name: "Completed", count: 10, percentage: 42 }
+        {
+            name: "To Do",
+            count: todoTasks,
+            percentage: getPercentage(todoTasks, totalTasks)
+        },
+        {
+            name: "In Progress",
+            count: inProgressTasks,
+            percentage: getPercentage(inProgressTasks, totalTasks)
+        },
+        {
+            name: "Completed",
+            count: completedTasks,
+            percentage: getPercentage(completedTasks, totalTasks)
+        }
     ];
 
     return (
@@ -36,27 +111,37 @@ function Reports() {
 
                 <div className="report-card">
                     <h3>Total Projects</h3>
-                    <h2>{reportData.totalProjects}</h2>
+                    <h2>{totalProjects}</h2>
                 </div>
 
                 <div className="report-card">
                     <h3>Total Tasks</h3>
-                    <h2>{reportData.totalTasks}</h2>
+                    <h2>{totalTasks}</h2>
                 </div>
 
                 <div className="report-card">
                     <h3>Completed Tasks</h3>
-                    <h2>{reportData.completedTasks}</h2>
+                    <h2>{completedTasks}</h2>
                 </div>
 
                 <div className="report-card">
                     <h3>Pending Tasks</h3>
-                    <h2>{reportData.pendingTasks}</h2>
+                    <h2>{pendingTasks}</h2>
                 </div>
 
                 <div className="report-card">
                     <h3>Open Issues</h3>
-                    <h2>{reportData.openIssues}</h2>
+                    <h2>{openIssues}</h2>
+                </div>
+
+                <div className="report-card">
+                    <h3>Total Issues</h3>
+                    <h2>{totalIssues}</h2>
+                </div>
+
+                <div className="report-card">
+                    <h3>Resolved Issues</h3>
+                    <h2>{resolvedIssues}</h2>
                 </div>
 
             </div>
@@ -72,7 +157,9 @@ function Reports() {
 
                         <div className="report-status-info">
                             <span>{item.name}</span>
-                            <span>{item.count} Projects ({item.percentage}%)</span>
+                            <span>
+                                {item.count} Projects ({item.percentage}%)
+                            </span>
                         </div>
 
                         <div className="report-progress">
@@ -98,7 +185,9 @@ function Reports() {
 
                         <div className="report-status-info">
                             <span>{item.name}</span>
-                            <span>{item.count} Tasks ({item.percentage}%)</span>
+                            <span>
+                                {item.count} Tasks ({item.percentage}%)
+                            </span>
                         </div>
 
                         <div className="report-progress">
